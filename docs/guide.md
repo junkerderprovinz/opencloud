@@ -1,6 +1,6 @@
 # OpenCloud guide
 
-Everything beyond the first start: configuration, Files and S3, the web office, sign-in through your own login provider, production and rolling images, the reverse proxy, branding, building, updating, troubleshooting and how the image is put together.
+Everything beyond the first start: configuration, Files and S3, the web office, sign-in through your own login provider, the image tags, the reverse proxy, branding, building, updating, troubleshooting and how the image is put together.
 
 ## Configuration
 
@@ -168,7 +168,7 @@ Accounts from OpenCloud's own login don't carry over this way, so everyone start
 
 So name the groups or roles at the provider exactly like that. If someone has more than one, the first match in this order wins. If someone has none of them, OpenCloud refuses the sign-in and shows **Access denied**. Some providers send groups only when the app asks for an extra scope. OpenCloud's web client asks for `openid profile email`, which `WEB_OIDC_SCOPE` can extend.
 
-Under the hood the wrapper sets `OC_OIDC_ISSUER` and `OC_OIDC_CLIENT_ID`, adds `idp` to `OC_EXCLUDE_RUN_SERVICES` so the built-in login page is gone, and turns on `PROXY_OIDC_REWRITE_WELLKNOWN` (the desktop and mobile apps find the provider through OpenCloud's own address) and `PROXY_AUTOPROVISION_ACCOUNTS`. `PROXY_USER_OIDC_CLAIM` and `PROXY_AUTOPROVISION_CLAIM_USERNAME` default to `sub`, and `GRAPH_USERNAME_MATCH` to `none`, since a subject often starts with a digit, which OpenCloud's default username rules refuse. `PROXY_OIDC_AUDIENCES` defaults to the client ID, or to OpenCloud's four client IDs when the field is empty, so a token the provider issued to another app is refused. That check needs OpenCloud 8.1 or newer, which the `:rolling` image has, and the production line (7.2) ignores it. Whatever you set yourself for any of these stays. A role claim sets `PROXY_ROLE_ASSIGNMENT_DRIVER=oidc` and `PROXY_ROLE_ASSIGNMENT_OIDC_CLAIM`. The provider's address goes into the Content-Security-Policy under `connect-src`, where the web client fetches the token, and `frame-src`, where it renews the token in a hidden frame when the provider hands out no refresh token.
+Under the hood the wrapper sets `OC_OIDC_ISSUER` and `OC_OIDC_CLIENT_ID`, adds `idp` to `OC_EXCLUDE_RUN_SERVICES` so the built-in login page is gone, and turns on `PROXY_OIDC_REWRITE_WELLKNOWN` (the desktop and mobile apps find the provider through OpenCloud's own address) and `PROXY_AUTOPROVISION_ACCOUNTS`. `PROXY_USER_OIDC_CLAIM` and `PROXY_AUTOPROVISION_CLAIM_USERNAME` default to `sub`, and `GRAPH_USERNAME_MATCH` to `none`, since a subject often starts with a digit, which OpenCloud's default username rules refuse. `PROXY_OIDC_AUDIENCES` defaults to the client ID, or to OpenCloud's four client IDs when the field is empty, so a token the provider issued to another app is refused. Whatever you set yourself for any of these stays. A role claim sets `PROXY_ROLE_ASSIGNMENT_DRIVER=oidc` and `PROXY_ROLE_ASSIGNMENT_OIDC_CLAIM`. The provider's address goes into the Content-Security-Policy under `connect-src`, where the web client fetches the token, and `frame-src`, where it renews the token in a hidden frame when the provider hands out no refresh token.
 
 ### Your own Content-Security-Policy lines
 
@@ -188,22 +188,22 @@ If you set `PROXY_CSP_CONFIG_FILE_LOCATION` yourself, the wrapper writes no `csp
 
 <br>
 
-## Production vs Rolling
+## Image tags
 
-Two channels are built from this wrapper, differing only in the upstream base image:
+The image is built on OpenCloud's rolling line (`opencloudeu/opencloud-rolling:latest`, currently 9.2). It gets every fix, with a new release about every three weeks, and stays free. OpenCloud's production releases need a subscription from April 2027 ([announcement](https://opencloud.eu/en/code-is-quick-to-generate-but-proper-maintenance-takes-time)), and for home use OpenCloud itself recommends rolling.
 
-| Tag | Base image | For |
-|---|---|---|
-| `junkerderprovinz/opencloud:rolling` | `opencloudeu/opencloud-rolling:latest` | **Default.** Newest OpenCloud releases (currently 9.2), published about every three weeks. |
-| `junkerderprovinz/opencloud:production` | `opencloudeu/opencloud:9` | OpenCloud's production line (currently 9.1), fully QA'd and cut about every six months. `:latest` is the same line at this image's newest release, so it moves only with a release. |
+| Tag | What it is |
+|---|---|
+| `junkerderprovinz/opencloud:rolling` | **Default in the template.** Follows every change of this image. |
+| `junkerderprovinz/opencloud:latest` | This image's newest release. |
+| `junkerderprovinz/opencloud:<version>` | A fixed release of this image, such as `1.4.11`, for pinning. |
+| `junkerderprovinz/opencloud:production` | The same image as `:rolling`. It used to follow OpenCloud's production line and stays so that older installs keep getting updates. |
 
-**Which channel?** Rolling gets every fix first, so it stays the default. Production 9.1 has the two fixes that mattered most on Unraid: the incremental fsync for large-folder syncs on slow storage (reva#720), and a postprocessing publish that no longer ends the server on a single `nats: timeout` ([#3347](https://github.com/opencloud-eu/opencloud/pull/3347)). A bus that stays silent for longer still stops the server on either channel, see [Troubleshooting](#the-log-ends-with-unable-to-publish-event-and-fatal-error---exiting).
+Up to version 1.4.10 of this image, `:production` and `:latest` ran OpenCloud's production line, 9.1 at the end. Moving from there to rolling works without any steps of your own, because rolling is ahead of production and OpenCloud only refuses to go back to an older version. Back up your appdata before the update anyway. The weekly rebuild picks up new OpenCloud releases and Alpine patches.
 
-Pick `:production` if you'd rather have OpenCloud's fully QA'd line. Switch by changing the **Repository** tag in the Unraid template, and back up your appdata first. Moving from production to rolling works at any time. The other way round only works once production has caught up with the version you ran on rolling, because OpenCloud doesn't support going back to an older version. Production follows OpenCloud's major version instead of its `latest` tag, which can point at the older 4.0 line. The weekly rebuild picks up new OpenCloud releases and Alpine patches on both channels.
+### Moving from OpenCloud 7.2 to 9
 
-### Moving production from 7.2 to 9.1
-
-With version 1.4.9 of this image, `:production` and `:latest` move from OpenCloud 7.2 to 9.1. OpenCloud supports this jump directly, and the container does the two steps it needs by itself on the first start:
+Up to version 1.4.8 of this image, `:production` and `:latest` ran OpenCloud 7.2. OpenCloud supports the jump to 9 directly, and the container does the two steps it needs by itself on the first start:
 
 - **Config.** OpenCloud 9 needs a service account for guest links in `opencloud.yaml`. The container applies OpenCloud's own config migration (`opencloud init --diff`) once and keeps the old file as `opencloud.yaml.<date>.backup` in the Config folder. The migration also drops the thumbnail settings that 9 no longer reads.
 - **Search.** OpenCloud 9 starts a new, empty search index in `search/bleve-v5`. The container indexes all spaces into it in the background, so older files turn up in search again once that is done.
@@ -260,7 +260,7 @@ The entrypoint runs as root only long enough to prepare the volumes, then drops 
 2. **Office, sign-in and CSP.** The web office and login provider fields become OpenCloud's own variables (see [Web office](#web-office-optional) and [Sign-in](#sign-in-through-your-own-login-provider-optional)). What they need in the Content-Security-Policy goes into `csp.yaml`, merged with your [`csp.local.yaml`](#your-own-content-security-policy-lines).
 3. **Branding app.** With `BRANDING_APP=true` the entrypoint copies the web extension into the data volume, writes the managed `proxy.yaml` (unless you have your own, see [§7](#branding)) and starts `brandingd` as `PUID:PGID` on `127.0.0.1:9299`. It also points `IDP_ASSET_PATH` at the image's copy of OpenCloud's login page, unless you set that variable yourself. The copy adds one script, which loads the saved branding from `brandingd`. With `false` it removes the extension and the managed `proxy.yaml`. Whenever a saved branding exists, it also runs `brandingd -regenerate` once, app on or off, so the branding follows the base theme of the current image.
 4. **Search index check.** A bleve search index that OpenCloud cannot open would make the `search` service fail five times, and then the whole server stops. `searchindex` reads each index the way bleve loads it, and moves one that would fail to `<name>.broken`, so the service starts with a new, empty index. When a new index appears on data that already had one (after that move, or when an image update changes the index schema), the entrypoint indexes all spaces again in the background once the server is up. See [§10](#troubleshooting).
-5. **Config migration.** On the first start of OpenCloud 9 with a config from an older version, applies OpenCloud's own config migration once and keeps a backup, see [Moving production from 7.2 to 9.1](#moving-production-from-72-to-91).
+5. **Config migration.** On the first start of OpenCloud 9 with a config from an older version, applies OpenCloud's own config migration once and keeps a backup, see [Moving from OpenCloud 7.2 to 9](#moving-from-opencloud-72-to-9).
 6. **Init.** Runs `opencloud init` as the target user (writes `opencloud.yaml`, consuming `IDM_ADMIN_PASSWORD`). It is idempotent and harmlessly errors once the config exists.
 7. **Hand-off.** Prints the ready banner, then `exec`s `opencloud server` dropped to `PUID:PGID` via a static `gosu` (copied from the upstream `tianon/gosu` image, so the base needs no package manager).
 
@@ -338,17 +338,13 @@ The service finds OpenCloud's port through `PROXY_HTTP_ADDR`. To move OpenCloud 
 git clone https://github.com/junkerderprovinz/opencloud.git
 cd opencloud
 
-# production channel (default base)
 docker build -t opencloud:dev .
-
-# rolling channel (reads the BASE_ROLLING pin from the Dockerfile)
-docker build --build-arg BASE="$(grep -oE 'ARG BASE_ROLLING=[^[:space:]]+' Dockerfile | cut -d= -f2)" -t opencloud:rolling .
 
 # multi-arch (amd64 + arm64), needs buildx
 docker buildx build --platform linux/amd64,linux/arm64 -t opencloud:dev --load .
 ```
 
-`just build` and `just build-rolling` build the two channels like CI does, and `just lint` runs the checks of the Lint workflow on the Dockerfile, the scripts, brandingd (Go tests without `-race`) and the web extension. `just smoke` runs only the base boot gate, not the branding smoke from CI.
+`just build` builds the image like CI does, and `just lint` runs the checks of the Lint workflow on the Dockerfile, the scripts, brandingd (Go tests without `-race`) and the web extension. `just smoke` runs only the base boot gate, not the branding smoke from CI.
 
 <br>
 
@@ -423,7 +419,7 @@ Syncing a large folder (tens of GB) from the desktop client stalls partway and t
 
 If every container hangs and only a reboot helps, the share layer itself has hung. That happens even with `appdata` on an SSD: a `/mnt/user/appdata/...` path still goes through shfs unless the share is exclusive (**Settings → Global Share Settings → Permit exclusive shares**). Files on a `/mnt/user/...` share does the same, so give it a single disk as described in [Files in a separate folder](#files-in-a-separate-folder-optional). While it hangs, `ls` on that folder does not return, and the OpenCloud threads wait in `request_wait_answer`. The container log warns about both paths at start (`Data goes through Unraid's share layer`, `Files goes through Unraid's share layer`).
 
-Fix: put the **Data** volume on a **fast SSD/NVMe pool**, not the array, and use the pool path itself, for example `/mnt/cache/appdata/opencloud/data`. If the pool is too small for all your files, keep them on the array with [Files](#files-in-a-separate-folder-optional). With a decomposeds3/S3 backend only this small metadata volume needs fast storage (the file blobs go to your S3 bucket, so it stays small and grows with file count, not size). The reva incremental-fsync change (reva#720) also helps and ships from OpenCloud 7.3.0, which is on the `:rolling` channel ([§4](#production-vs-rolling)).
+Fix: put the **Data** volume on a **fast SSD/NVMe pool**, not the array, and use the pool path itself, for example `/mnt/cache/appdata/opencloud/data`. If the pool is too small for all your files, keep them on the array with [Files](#files-in-a-separate-folder-optional). With a decomposeds3/S3 backend only this small metadata volume needs fast storage (the file blobs go to your S3 bucket, so it stays small and grows with file count, not size). The reva incremental-fsync change (reva#720) also helps, and every OpenCloud version this image ships has it.
 
 ### The log ends with `unable to publish event` and `fatal error - exiting`
 
@@ -479,7 +475,7 @@ If `/var/lib/opencloud/branding/state.json` is not valid JSON, the container mov
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  opencloudeu/opencloud:9 | opencloud-rolling                 │
+│  opencloudeu/opencloud-rolling                               │
 │  (Alpine base + the OpenCloud binary, unmodified)            │
 │  ┌────────────────────────────────────────────────────────┐  │
 │  │  entrypoint.sh  (runs as root)                         │  │

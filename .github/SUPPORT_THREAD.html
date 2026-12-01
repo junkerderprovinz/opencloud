@@ -52,10 +52,10 @@ official upstream image.</p>
   <li><strong>No database</strong>: OpenCloud is not Nextcloud; there is no MySQL/Postgres to set up. State lives in a local metadata tree plus an embedded message bus</li>
   <li><strong>Optional S3 object storage</strong>: point it at any S3-compatible bucket (MinIO, AWS, Backblaze B2, Wasabi) to keep file blobs in object storage (the metadata stays local)</li>
   <li><strong>Web office (optional):</strong> edit documents in the browser via a separate editor container. New: <strong>Euro Office</strong>, the sovereign, OnlyOffice-compatible document server, alongside Collabora and OnlyOffice. Flip it on in the template and point it at the editor</li>
-  <li><strong>Two channels</strong>: a stable <code>:production</code> tag and a fast-moving <code>:rolling</code> tag, switchable from the template</li>
+  <li><strong>On OpenCloud's rolling line</strong>: the releases that stay free and get every fix, about every three weeks</li>
   <li><strong>PUID/PGID</strong> like every well-behaved Unraid container (default 99:100)</li>
   <li>Multi-arch: amd64 + arm64</li>
-  <li>Images: <code>junkerderprovinz/opencloud:production</code> (Docker Hub) / <code>ghcr.io/junkerderprovinz/opencloud:production</code></li>
+  <li>Images: <code>junkerderprovinz/opencloud:rolling</code> (Docker Hub) / <code>ghcr.io/junkerderprovinz/opencloud:rolling</code></li>
 </ul>
 
 <h2>Requirements</h2>
@@ -79,7 +79,7 @@ official upstream image.</p>
 <p>Please post:</p>
 <ul>
   <li>Unraid version (Settings → System Information)</li>
-  <li>Image tag (<code>:production</code>, <code>:rolling</code>, or a pinned version)</li>
+  <li>Image tag (<code>:rolling</code>, <code>:latest</code> or a pinned version)</li>
   <li>Output of <code>docker logs --tail 200 OpenCloud</code></li>
   <li>Whether you use S3 or local storage, and whether you run behind a reverse proxy</li>
   <li>Whether you changed the Data/Config mounts, <code>PUID</code>/<code>PGID</code>, or the TLS settings</li>

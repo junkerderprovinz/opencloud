@@ -5,9 +5,8 @@
   ],
   "packageRules": [
     {
-      "description": "The OpenCloud base images follow floating upstream tags (production its major, rolling :latest, see Dockerfile), and the weekly rebuild in build.yml keeps them current. Renovate would only propose digest pins, one PR per upstream build.",
+      "description": "The OpenCloud base image follows the floating rolling :latest tag (see Dockerfile), and the weekly rebuild in build.yml keeps it current. Renovate would only propose digest pins, one PR per upstream build.",
       "matchPackageNames": [
-        "opencloudeu/opencloud",
         "opencloudeu/opencloud-rolling"
       ],
       "enabled": false

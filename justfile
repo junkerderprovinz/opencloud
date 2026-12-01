@@ -12,19 +12,11 @@ IMAGE := "opencloud:dev"
 default:
     @just --list
 
-# Build the :production channel (default base pin from the Dockerfile).
+# Build the image.
 build:
     docker build -t {{IMAGE}} .
 
-# Build the :rolling channel (reads the BASE_ROLLING pin from the Dockerfile).
-build-rolling:
-    #!/usr/bin/env sh
-    set -eu
-    base=$(grep -oE 'ARG BASE_ROLLING=[^[:space:]]+' Dockerfile | head -1 | cut -d= -f2)
-    echo "rolling base: $base"
-    docker build --build-arg BASE="$base" -t opencloud:rolling .
-
-# Multi-arch production build (amd64 and arm64), needs buildx.
+# Multi-arch build (amd64 and arm64), needs buildx.
 build-multi:
     docker buildx build --platform linux/amd64,linux/arm64 -t {{IMAGE}} --load .
 

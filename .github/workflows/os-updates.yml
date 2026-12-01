@@ -15,7 +15,7 @@ jobs:
       packages: write
     uses: junkerderprovinz/junkerderprovinz/.github/workflows/os-updates.yml@59abe4f073501cc92a9f703d05559b916dc460d9 # main
     with:
-      tags: latest {version}-rolling
+      tags: latest
       dockerhub-user: ${{ vars.DOCKERHUB_USERNAME }}
     secrets:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

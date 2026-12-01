@@ -1,29 +1,27 @@
 name: Build & Push
 
-# Builds the OpenCloud Unraid wrapper image for both channels and pushes to:
+# Builds the OpenCloud Unraid wrapper image and pushes to:
 #   * GitHub Container Registry  (ghcr.io/junkerderprovinz/opencloud)
 #   * Docker Hub                 (docker.io/<DOCKERHUB_USERNAME>/opencloud),
 #     once the DOCKERHUB_USERNAME variable and the DOCKERHUB_TOKEN secret are
 #     both set; until then the build stays GHCR-only.
 #
-# Two channels, selected by the upstream base image (--build-arg BASE=...):
-#   :production  ->  opencloudeu/opencloud          (from `ARG BASE=` in Dockerfile)
-#   :rolling     ->  opencloudeu/opencloud-rolling  (from `ARG BASE_ROLLING=`)
-# CI reads both from the Dockerfile. They follow upstream's floating :latest
-# tags, which Renovate leaves alone; the weekly rebuild keeps them current.
+# The base is OpenCloud's rolling image (`ARG BASE=` in the Dockerfile), a
+# floating upstream tag that Renovate leaves alone; the weekly rebuild keeps it
+# current. `production` names the same image, so installs that still pull it
+# keep getting updates.
 #
-# Architecture: one native build job per (channel, platform), amd64 on
-# ubuntu-latest and arm64 on ubuntu-24.04-arm (free for public repos). Each job
-# boots its image as a smoke gate (gosu and opencloud present, the entrypoint
-# reaching "OPENCLOUD IS READY" and the server staying up), boots it again with
-# the branding app on and pushes by digest; a per-channel merge job then
-# assembles the multi-arch manifest under that channel's tags for both registries.
+# Architecture: one native build job per platform, amd64 on ubuntu-latest and
+# arm64 on ubuntu-24.04-arm (free for public repos). Each job boots its image
+# as a smoke gate (gosu and opencloud present, the entrypoint reaching
+# "OPENCLOUD IS READY" and the server staying up), boots it again with the
+# branding app on and pushes by digest; the merge job then assembles the
+# multi-arch manifest under the final tags for both registries.
 #
 # Triggers:
-#   * Push to main           -> production: production, edge, sha-<short>
-#                               rolling:    rolling, sha-<short>-rolling
-#   * Tag v*.*.*             -> latest on the newest tag, and production: <version>, <major>.<minor>, <major>, production, sha-<short>
-#                               rolling:    <version>-rolling, rolling, sha-<short>-rolling
+#   * Push to main           -> rolling, production, edge, sha-<short>
+#   * Tag v*.*.*             -> latest on the newest tag, <version>, <major>.<minor>, <major>,
+#                               rolling, production, sha-<short>
 #   * Push to another branch -> built and smoke-tested, nothing pushed;
 #                               renovate/* branches do not build, and a newer push
 #                               cancels the build still running
@@ -31,7 +29,7 @@ name: Build & Push
 #     newest release without the layer cache under its tag build's tags, minus
 #     the sha tags, which picks up upstream OpenCloud and Alpine updates
 # A branch push that only touches the README, the guide, release notes or
-# README assets builds nothing, so documentation fixes do not move :production.
+# README assets builds nothing, so documentation fixes do not move :rolling.
 
 on:
   push:
@@ -92,10 +90,8 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        # Two base axes -> a real cross product: {production,rolling} x {amd64,arm64}
-        # = 4 jobs. The `include` entries fill in platform/runner per arch (they key
-        # on the existing `arch` value, so they are merged, not appended).
-        channel: [ production, rolling ]
+        # The `include` entries fill in platform/runner per arch (they key on the
+        # existing `arch` value, so they are merged, not appended).
         arch: [ amd64, arm64 ]
         include:
           - arch: amd64
@@ -132,20 +128,6 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Single source of truth: read the channel's base pin from the Dockerfile.
-      - name: Resolve base image for channel
-        id: base
-        run: |
-          set -euo pipefail
-          if [ "${{ matrix.channel }}" = "rolling" ]; then
-            base=$(grep -oE 'ARG BASE_ROLLING=[^[:space:]]+' Dockerfile | head -1 | cut -d= -f2)
-          else
-            base=$(grep -oE 'ARG BASE=[^[:space:]]+' Dockerfile | head -1 | cut -d= -f2)
-          fi
-          [ -n "$base" ] || { echo "could not resolve base for ${{ matrix.channel }}"; exit 1; }
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          echo "Resolved ${{ matrix.channel }} base: $base"
-
       - name: Extract metadata (labels)
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
@@ -156,19 +138,17 @@ jobs:
             ${{ needs.release.outputs.tag != '' && format('org.opencontainers.image.version={0}', needs.release.outputs.tag) || '' }}
             ${{ needs.release.outputs.tag != '' && format('org.opencontainers.image.revision={0}', needs.release.outputs.sha) || '' }}
 
-      # Build natively for this arch/channel and load it locally for the smoke gate.
-      - name: Build ${{ matrix.channel }} ${{ matrix.arch }} image for smoke test
+      # Build natively for this arch and load it locally for the smoke gate.
+      - name: Build ${{ matrix.arch }} image for smoke test
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: ./Dockerfile
           platforms: ${{ matrix.platform }}
-          build-args: |
-            BASE=${{ steps.base.outputs.base }}
           push: false
           load: true
-          tags: opencloud:smoke-${{ matrix.channel }}-${{ matrix.arch }}
-          cache-from: type=gha,scope=build-${{ matrix.channel }}-${{ matrix.arch }}
+          tags: opencloud:smoke-${{ matrix.arch }}
+          cache-from: type=gha,scope=build-rolling-${{ matrix.arch }}
           no-cache: ${{ needs.release.outputs.tag != '' }}
 
       # Smoke gate. A full WebUI boot needs volumes and a real domain, so the gate
@@ -176,10 +156,10 @@ jobs:
       # entrypoint runs init, drops to PUID:PGID via gosu, prints the READY banner
       # and keeps the server up for a few seconds. A static file check would miss
       # a broken privilege drop.
-      - name: "Smoke test: ${{ matrix.channel }}/${{ matrix.arch }} must init, drop privileges and stay up"
+      - name: "Smoke test: ${{ matrix.arch }} must init, drop privileges and stay up"
         run: |
           set -euo pipefail
-          img=opencloud:smoke-${{ matrix.channel }}-${{ matrix.arch }}
+          img=opencloud:smoke-${{ matrix.arch }}
 
           echo "== presence gate =="
           docker run --rm --entrypoint /bin/sh "$img" -c '
@@ -193,7 +173,7 @@ jobs:
           '
 
           echo "== boot gate =="
-          name=oc-smoke-${{ matrix.channel }}-${{ matrix.arch }}
+          name=oc-smoke-${{ matrix.arch }}
           docker rm -f "$name" >/dev/null 2>&1 || true
           docker run -d --name "$name" \
             -e IDM_ADMIN_PASSWORD=smoketest \
@@ -224,18 +204,18 @@ jobs:
           [ "$ok" = "1" ] || { echo "smoke failed"; exit 1; }
           echo "smoke passed"
 
-      - name: Entrypoint tests (${{ matrix.channel }}/${{ matrix.arch }})
-        run: sh tests/entrypoint-test.sh opencloud:smoke-${{ matrix.channel }}-${{ matrix.arch }}
+      - name: Entrypoint tests (${{ matrix.arch }})
+        run: sh tests/entrypoint-test.sh opencloud:smoke-${{ matrix.arch }}
 
       # The branding app runs only with BRANDING_APP=true, so it gets boots of its
       # own; the last one switches it off again on the same volumes.
-      - name: Branding smoke (${{ matrix.channel }}/${{ matrix.arch }})
+      - name: Branding smoke (${{ matrix.arch }})
         env:
           ADMIN_PASSWORD: smoketest
         run: |
           set -euo pipefail
-          img=opencloud:smoke-${{ matrix.channel }}-${{ matrix.arch }}
-          name=oc-branding-${{ matrix.channel }}-${{ matrix.arch }}
+          img=opencloud:smoke-${{ matrix.arch }}
+          name=oc-branding-${{ matrix.arch }}
           base=https://127.0.0.1:9200
           cd "$(mktemp -d)"
           start() {
@@ -376,9 +356,9 @@ jobs:
       - name: Scan image for CVEs (Trivy)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: opencloud:smoke-${{ matrix.channel }}-${{ matrix.arch }}
+          image-ref: opencloud:smoke-${{ matrix.arch }}
           format: sarif
-          output: trivy-${{ matrix.channel }}-${{ matrix.arch }}.sarif
+          output: trivy-rolling-${{ matrix.arch }}.sarif
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "0"
@@ -389,12 +369,12 @@ jobs:
         # A code-scanning outage on GitHub must not stop the image.
         continue-on-error: true
         with:
-          sarif_file: trivy-${{ matrix.channel }}-${{ matrix.arch }}.sarif
-          category: trivy-${{ matrix.channel }}-${{ matrix.arch }}
+          sarif_file: trivy-rolling-${{ matrix.arch }}.sarif
+          category: trivy-rolling-${{ matrix.arch }}
 
-      # Push this arch by digest without tags; the per-channel merge job assembles
+      # Push this arch by digest without tags; the merge job assembles
       # the multi-arch manifest under the final tags.
-      - name: Push ${{ matrix.channel }} ${{ matrix.arch }} by digest
+      - name: Push ${{ matrix.arch }} by digest
         if: env.PUBLISH == 'true'
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -402,12 +382,10 @@ jobs:
           context: .
           file: ./Dockerfile
           platforms: ${{ matrix.platform }}
-          build-args: |
-            BASE=${{ steps.base.outputs.base }}
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=build-${{ matrix.channel }}-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=build-${{ matrix.channel }}-${{ matrix.arch }}
+          cache-from: type=gha,scope=build-rolling-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=build-rolling-${{ matrix.arch }}
           no-cache: ${{ needs.release.outputs.tag != '' }}
 
       - name: Export digest
@@ -421,7 +399,7 @@ jobs:
         if: env.PUBLISH == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: digests-${{ matrix.channel }}-${{ matrix.arch }}
+          name: digests-${{ matrix.arch }}
           path: /tmp/digests/*
           if-no-files-found: error
           retention-days: 1
@@ -431,19 +409,16 @@ jobs:
     if: ${{ !failure() && !cancelled() && (github.ref_type == 'tag' || github.ref_name == 'main' || needs.release.outputs.tag != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      matrix:
-        channel: [ production, rolling ]
     permissions:
       contents: read
       packages: write
 
     steps:
-      - name: Download digests for ${{ matrix.channel }}
+      - name: Download digests
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: /tmp/digests
-          pattern: digests-${{ matrix.channel }}-*
+          pattern: digests-*
           merge-multiple: true
 
       - name: Set up Docker Buildx
@@ -489,35 +464,29 @@ jobs:
             echo "-> this build leaves :latest where it is"
           fi
 
-      # Channel-conditional tags. `production` follows main, which also goes to
-      # `edge`, and `latest` is the newest release of that channel, set by its
-      # tag build and by every rebuild of it. `rolling` carries
-      # `rolling` and a `-rolling`-suffixed version and sha, so the two channels never
-      # collide.
-      # Other branches get <branch> and <branch>-rolling on GHCR, except a branch
-      # named like one of the reserved tags.
-      - name: Extract metadata (${{ matrix.channel }} tags)
+      # `rolling` and `production` follow main, which also goes to `edge`, and
+      # `latest` is the newest release, set by its tag build and by every rebuild
+      # of it.
+      - name: Extract metadata (tags)
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: |
             ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
             name=docker.io/${{ vars.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }},enable=${{ vars.DOCKERHUB_USERNAME != '' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main') }}
-          # Left on auto, every semver tag would also get latest, the rolling
-          # channel included, and whichever channel finished last would own it.
+          # Left on auto, every semver tag would also get latest, an older one
+          # re-cut included.
           flavor: |
             latest=false
           tags: |
-            type=raw,value=production,enable=${{ matrix.channel == 'production' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main') }}
-            type=raw,value=edge,enable=${{ matrix.channel == 'production' && github.ref == 'refs/heads/main' && needs.release.outputs.tag == '' }}
-            type=raw,value=latest,enable=${{ matrix.channel == 'production' && ((github.ref_type == 'tag' && steps.newest.outputs.is_newest == 'true') || needs.release.outputs.tag != '') }}
-            type=semver,pattern={{version}},value=${{ needs.release.outputs.tag }},enable=${{ matrix.channel == 'production' }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ needs.release.outputs.tag }},enable=${{ matrix.channel == 'production' }}
-            type=semver,pattern={{major}},value=${{ needs.release.outputs.tag }},enable=${{ matrix.channel == 'production' }}
-            type=sha,format=short,enable=${{ matrix.channel == 'production' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main') && needs.release.outputs.tag == '' }}
-            type=raw,value=rolling,enable=${{ matrix.channel == 'rolling' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main') }}
-            type=semver,pattern={{version}},value=${{ needs.release.outputs.tag }},suffix=-rolling,enable=${{ matrix.channel == 'rolling' }}
-            type=sha,format=short,suffix=-rolling,enable=${{ matrix.channel == 'rolling' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main') && needs.release.outputs.tag == '' }}
+            type=raw,value=rolling,enable=${{ github.ref_type == 'tag' || github.ref == 'refs/heads/main' }}
+            type=raw,value=production,enable=${{ github.ref_type == 'tag' || github.ref == 'refs/heads/main' }}
+            type=raw,value=edge,enable=${{ github.ref == 'refs/heads/main' && needs.release.outputs.tag == '' }}
+            type=raw,value=latest,enable=${{ (github.ref_type == 'tag' && steps.newest.outputs.is_newest == 'true') || needs.release.outputs.tag != '' }}
+            type=semver,pattern={{version}},value=${{ needs.release.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.release.outputs.tag }}
+            type=semver,pattern={{major}},value=${{ needs.release.outputs.tag }}
+            type=sha,format=short,enable=${{ (github.ref_type == 'tag' || github.ref == 'refs/heads/main') && needs.release.outputs.tag == '' }}
 
       # Assemble the multi-arch manifest for every tag (both registries) from the
       # per-arch digests pushed to GHCR. imagetools copies platform images across
@@ -549,7 +518,7 @@ jobs:
         run: |
           docker buildx imagetools inspect ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
 
-  # Mirror the GitHub README to the Docker Hub repo description, once both channel
+  # Mirror the GitHub README to the Docker Hub repo description, once the
   # manifests exist. Skipped until DOCKERHUB_TOKEN is set.
   dockerhub-description:
     needs: merge
@@ -578,5 +547,5 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
-          short-description: "One-click OpenCloud for Unraid: auto-init, permission heal, PUID/PGID, production and rolling tags."
+          short-description: "One-click OpenCloud for Unraid: auto-init, permission heal, PUID/PGID, on OpenCloud's rolling releases."
           enable-url-completion: true

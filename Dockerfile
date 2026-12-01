@@ -14,26 +14,18 @@
 #   * moves a search index the server cannot open aside and rebuilds it, where
 #     OpenCloud would stop altogether
 #
-# Two channels, selected with --build-arg BASE=...:
-#   :production  ->  opencloudeu/opencloud:9               (default, BASE below)
-#   :rolling     ->  opencloudeu/opencloud-rolling:latest  (BASE_ROLLING, CI reads it)
-# Both track a floating upstream tag without a version pin; the weekly cron
-# rebuild in build.yml republishes whatever each tag points to.
+# The base is OpenCloud's rolling image, the line that stays public and gets
+# every fix. Production releases need a subscription from April 2027
+# (https://opencloud.eu/en/code-is-quick-to-generate-but-proper-maintenance-takes-time).
+# It tracks a floating upstream tag without a version pin, and the weekly cron
+# rebuild in build.yml republishes whatever that tag points to.
 #
 # Licensing: this wrapper (Dockerfile, scripts, banner, brandingd and the web
 # extension) is AGPL-3.0-only; the OpenCloud binary in the base image is
 # Apache-2.0. See LICENSE and NOTICE.
 
-# Floating upstream tags. BASE feeds `FROM ${BASE}`; BASE_ROLLING is a marker CI
-# extracts from this file to build the :rolling channel with
-# `--build-arg BASE=<rolling>`, so both tags live in one place. Neither is
-# Renovate-tracked (see renovate.json); the weekly cron rebuild keeps them current.
-# BASE names the production major instead of `latest`, because upstream moves
-# `latest` to whichever line it pushed last, the 4.0 LTS included
-# (opencloud-eu/opencloud#4048), and a move to the next production line needs
-# upgrade steps, see "Production vs Rolling" in docs/guide.md.
-ARG BASE=opencloudeu/opencloud:9
-ARG BASE_ROLLING=opencloudeu/opencloud-rolling:latest
+# Renovate leaves the floating tag alone, see renovate.json.
+ARG BASE=opencloudeu/opencloud-rolling:latest
 
 # Static gosu for the privilege drop, copied from the upstream multi-arch image
 # so the build does not depend on the base image having apk or apt.

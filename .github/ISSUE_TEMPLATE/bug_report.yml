@@ -52,7 +52,7 @@ body:
     attributes:
       label: Version
       description: The version you are running, and how you installed it.
-      placeholder: 1.4.2, Unraid Community Applications
+      placeholder: 1.5.0, Unraid Community Applications
     validations:
       required: true
 

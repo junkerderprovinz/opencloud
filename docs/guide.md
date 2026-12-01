@@ -196,14 +196,14 @@ The image is built on OpenCloud's rolling line (`opencloudeu/opencloud-rolling:l
 |---|---|
 | `junkerderprovinz/opencloud:rolling` | **Default in the template.** Follows every change of this image. |
 | `junkerderprovinz/opencloud:latest` | This image's newest release. |
-| `junkerderprovinz/opencloud:<version>` | A fixed release of this image, such as `1.4.11`, for pinning. |
+| `junkerderprovinz/opencloud:<version>` | A fixed release of this image, such as `1.5.0`, for pinning. |
 | `junkerderprovinz/opencloud:production` | The same image as `:rolling`. It used to follow OpenCloud's production line and stays so that older installs keep getting updates. |
 
-Up to version 1.4.10 of this image, `:production` and `:latest` ran OpenCloud's production line, 9.1 at the end. Moving from there to rolling works without any steps of your own, because rolling is ahead of production and OpenCloud only refuses to go back to an older version. Back up your appdata before the update anyway. The weekly rebuild picks up new OpenCloud releases and Alpine patches.
+Before version 1.5.0 of this image, `:production` and `:latest` ran OpenCloud's production line. Moving from there to rolling works without any steps of your own, because rolling is ahead of production and OpenCloud only refuses to go back to an older version. Back up your appdata before the update anyway. The weekly rebuild picks up new OpenCloud releases and Alpine patches.
 
 ### Moving from OpenCloud 7.2 to 9
 
-Up to version 1.4.8 of this image, `:production` and `:latest` ran OpenCloud 7.2. OpenCloud supports the jump to 9 directly, and the container does the two steps it needs by itself on the first start:
+An install that still runs OpenCloud 7.2 moves to 9 with its next update. OpenCloud supports the jump directly, and the container does the two steps it needs by itself on the first start:
 
 - **Config.** OpenCloud 9 needs a service account for guest links in `opencloud.yaml`. The container applies OpenCloud's own config migration (`opencloud init --diff`) once and keeps the old file as `opencloud.yaml.<date>.backup` in the Config folder. The migration also drops the thumbnail settings that 9 no longer reads.
 - **Search.** OpenCloud 9 starts a new, empty search index in `search/bleve-v5`. The container indexes all spaces into it in the background, so older files turn up in search again once that is done.
@@ -248,7 +248,7 @@ patch opencloud.yaml < opencloud.config.patch
 
 **Settings of your own.** If you set `GRAPH_SPACES_DEFAULT_QUOTA`, rename it to `OC_SPACES_DEFAULT_QUOTA`, otherwise the apps show a quota of 1 GB. `THUMBNAILS_*` variables have new names. Behind your own reverse proxy with collaborative editing (Yjs) on, pass `/yjs` through as a WebSocket. OpenCloud's [upgrade guide for 9.1](https://docs.opencloud.eu/docs/next/admin/maintenance/upgrade/production/upgrade-9.1.x) has the details.
 
-**Going back.** Stop the container, restore the backup into the Config and Data folders, and set **Repository** to `junkerderprovinz/opencloud:1.4.8`, the last image with OpenCloud 7.2.
+**Going back.** Stop the container, restore the backup into the Config and Data folders, and set **Repository** to `junkerderprovinz/opencloud:1.4.0`, an image with OpenCloud 7.2.
 
 <br>
 

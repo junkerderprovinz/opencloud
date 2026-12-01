@@ -90,6 +90,16 @@ LABEL org.opencontainers.image.title="opencloud (Unraid wrapper)" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.vendor="junkerderprovinz"
 
+# Dashboards that read container labels list OpenCloud with these. The address
+# depends on the host, so the template sets homepage.href.
+LABEL homepage.group="Cloud" \
+      homepage.name="OpenCloud" \
+      homepage.icon="https://raw.githubusercontent.com/junkerderprovinz/unraid-apps/main/opencloud/icon.png?v=2" \
+      homepage.description="File sync and share" \
+      glance.name="OpenCloud" \
+      glance.icon="https://raw.githubusercontent.com/junkerderprovinz/unraid-apps/main/opencloud/icon.png?v=2" \
+      glance.description="File sync and share"
+
 COPY --from=gosu /gosu /usr/local/bin/gosu
 COPY --from=searchindex /out/searchindex /usr/local/bin/searchindex
 COPY entrypoint.sh print-banner.sh /usr/local/bin/

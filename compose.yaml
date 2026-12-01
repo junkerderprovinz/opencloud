@@ -30,3 +30,12 @@ services:
       STORAGE_USERS_DECOMPOSEDS3_REGION: default
       OFFICE: "off"
       FULLTEXT_SEARCH: "false"
+    labels:
+      homepage.href: ""
+      homepage.group: Cloud
+      homepage.name: OpenCloud
+      homepage.icon: "https://raw.githubusercontent.com/junkerderprovinz/unraid-apps/main/opencloud/icon.png?v=2"
+      homepage.description: "File sync and share"
+      glance.name: OpenCloud
+      glance.icon: "https://raw.githubusercontent.com/junkerderprovinz/unraid-apps/main/opencloud/icon.png?v=2"
+      glance.description: "File sync and share"

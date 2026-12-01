@@ -184,7 +184,7 @@ settings:
 overrides:
   adm-zip@<0.6.1: ^0.6.1
   axios@<1.20.0: ^1.20.0
-  glob@<14.0.2: ^14.0.2
+  glob@<14.0.6: ^14.0.6
   minimatch@<11.0.1: ^11.0.1
   ws@<8.21.0: ^8.21.0
 
@@ -1455,8 +1455,8 @@ packages:
     resolution: {integrity: sha512-sTSfBjoXBp89JvIKIefqw7U2CCebsc74kiY6awiGogKtoSGbgjYE/G/+l9sF3MWFPNc9IcoOC4ODfKHfxFmp0g==}
     engines: {node: '>= 0.4'}
 
-  glob@14.0.4:
-    resolution: {integrity: sha512-mMiwNKoJZ4HAIRVJxotO6LsNRReA30gQwP9E2/p94tfLv+jygCNpKDjhhSL6OLY6LE371EZm5EAf7RpYuUqlsw==}
+  glob@14.0.7:
+    resolution: {integrity: sha512-ob8P0VbyEjcLG2ycNYmzYhZj65kkcN5b7tt5moGhTq3rkXtuU8MB+i0GIzPtLnSHVF2DkK4M+nQRojDvsOGVJw==}
     engines: {node: 18 || 20 || >=22}
 
   global-modules@1.0.0:
@@ -3826,7 +3826,7 @@ snapshots:
       dunder-proto: 1.0.1
       es-object-atoms: 1.1.2
 
-  glob@14.0.4:
+  glob@14.0.7:
     dependencies:
       minimatch: 11.0.5
       minipass: 7.1.3
@@ -3924,7 +3924,7 @@ snapshots:
     dependencies:
       config-chain: 1.1.13
       editorconfig: 3.0.2
-      glob: 14.0.4
+      glob: 14.0.7
       js-cookie: 3.0.8
       nopt: 10.0.1
 
@@ -4613,7 +4613,7 @@ snapshots:
   vue3-gettext@4.0.1(vue@3.5.46(typescript@6.0.3)):
     dependencies:
       command-line-args: 6.0.2
-      glob: 14.0.4
+      glob: 14.0.7
       lilconfig: 3.1.3
       pofile: 1.1.4
       vue: 3.5.46(typescript@6.0.3)

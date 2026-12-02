@@ -472,6 +472,22 @@ elif [ "${_fts}" = "true" ]; then
     echo "[entrypoint] FULLTEXT_SEARCH=true but TIKA_URL is empty -> full-text search not enabled"
 fi
 
+# ClamAV runs in its own container (opencloudeu/clamav-icap), and OpenCloud's
+# antivirus service checks every upload there before it shows up.
+if [ -n "${VIRUS_SCAN_URL:-}" ]; then
+    case ",${OC_ADD_RUN_SERVICES:-}," in
+        *,antivirus,*) ;;
+        *) export OC_ADD_RUN_SERVICES="${OC_ADD_RUN_SERVICES:+${OC_ADD_RUN_SERVICES},}antivirus" ;;
+    esac
+    case ",${POSTPROCESSING_STEPS:-}," in
+        *,virusscan,*) ;;
+        *) export POSTPROCESSING_STEPS="${POSTPROCESSING_STEPS:+${POSTPROCESSING_STEPS},}virusscan" ;;
+    esac
+    export ANTIVIRUS_SCANNER_TYPE="${ANTIVIRUS_SCANNER_TYPE:-icap}"
+    export ANTIVIRUS_ICAP_URL="${VIRUS_SCAN_URL}"
+    echo "[entrypoint] virus scanning enabled: every upload is checked at ${VIRUS_SCAN_URL}"
+fi
+
 # BRANDING_APP=true adds an admin-only "Branding" app to the web UI: the extension
 # in the apps folder, the proxy route /brandingsvc/ and brandingd on loopback.
 # Switching it off removes the editor and keeps the saved branding in effect.

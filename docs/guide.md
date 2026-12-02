@@ -1,6 +1,6 @@
 # OpenCloud guide
 
-Everything beyond the first start: configuration, Files and S3, the web office, sign-in through your own login provider, the image tags, the reverse proxy, branding, building, updating, troubleshooting and how the image is put together.
+Everything beyond the first start: configuration, Files and S3, the web office, virus scanning, sign-in through your own login provider, the image tags, the reverse proxy, branding, building, updating, troubleshooting and how the image is put together.
 
 ## Configuration
 
@@ -131,6 +131,29 @@ OpenCloud already has a built-in search: out of the box it matches **file and fo
 2. **Turn it on:** set **Full-text search (Tika)** to `true` and **Tika server URL** to that address, then **Apply**. The wrapper points OpenCloud's search extractor at Tika and switches full-text search on for you.
 
 Under the hood the wrapper sets `SEARCH_EXTRACTOR_TYPE=tika`, `SEARCH_EXTRACTOR_TIKA_TIKA_URL` and `FRONTEND_FULL_TEXT_SEARCH_ENABLED=true` (plus `SEARCH_EXTRACTOR_CS3SOURCE_INSECURE=true` for the internal LAN cert). Only files uploaded or changed **after** this are content-indexed; existing files are **not** re-indexed automatically, so re-upload or edit a file to test. See the [OpenCloud search docs](https://docs.opencloud.eu/docs/dev/server/Services/search/Search-info/).
+
+### Virus scanning (ClamAV, optional)
+
+OpenCloud can check every upload for viruses with its built-in `antivirus` service. The scanner runs in a second container, [`opencloudeu/clamav-icap`](https://hub.docker.com/r/opencloudeu/clamav-icap): ClamAV behind an ICAP server, published by the OpenCloud team. Two advanced template fields connect the two. The setup comes from [@herby2212 in #147](https://github.com/junkerderprovinz/opencloud/issues/147).
+
+1. **Run the scanner.** Add a container from `opencloudeu/clamav-icap`, named for example `opencloud-clamav`, on the same custom Docker network as OpenCloud, so OpenCloud reaches it by that name. Give it one path, `/var/lib/clamav` on `/mnt/cache/appdata/opencloud-clamav`, where it keeps the virus definitions. ClamAV runs as uid 999 in that image, so hand it the folder before the first start: `chown -R 999:999 /mnt/cache/appdata/opencloud-clamav`.
+
+   On the first start the folder is empty, so the scanner stops right away while it downloads the definitions. Once `main.cvd`, `daily.cvd` and `bytecode.cvd` are in the folder, after a minute or two, restart the container. From then on it looks for new definitions six times a day.
+
+2. **Turn it on in OpenCloud.** In the OpenCloud template set **Virus scanner URL** to `icap://opencloud-clamav:1344`, the scanner's container name and ICAP port, and **Virus scan size limit** to `25MiB`. Apply.
+
+   Under the hood the wrapper adds `antivirus` to `OC_ADD_RUN_SERVICES` and `virusscan` to `POSTPROCESSING_STEPS`, keeping what you already listed there, and sets `ANTIVIRUS_SCANNER_TYPE=icap` and `ANTIVIRUS_ICAP_URL`. The image's ICAP service is `avscan`, OpenCloud's default, so `ANTIVIRUS_ICAP_SERVICE` can stay unset. OpenCloud deletes an infected upload right away. With the variable `ANTIVIRUS_INFECTED_FILE_HANDLING=abort` it stops the upload instead, tells the uploader in the web or desktop client and keeps the file in the uploads folder of the Data volume until you remove it.
+
+3. **Test it.** Save the [EICAR test string](https://en.wikipedia.org/wiki/EICAR_test_file) as a text file and upload it. It never shows up in OpenCloud. Windows Defender may delete the file as soon as you save it, so exclude it there first. If the file does show up, the scanner is not running and OpenCloud lets every upload through unscanned. `docker exec opencloud-clamav pgrep clamd` then prints nothing, and the scanner's log says why.
+
+**Larger files.** The image scans up to 25 MB of each file. For more, copy its configuration into the folder, raise the limits there and point the scanner at it:
+
+```sh
+docker exec opencloud-clamav cat /etc/clamav/clamd.conf > /mnt/cache/appdata/opencloud-clamav/clamd.conf
+sed -i -E 's/^(MaxFileSize|MaxScanSize|StreamMaxLength) .*/\1 512M/' /mnt/cache/appdata/opencloud-clamav/clamd.conf
+```
+
+Then add the variable `CLAMD_ARGS` = `--config-file=/var/lib/clamav/clamd.conf` to the scanner, set **Virus scan size limit** to `512MiB` and restart both. ClamAV's own command line takes no other limits, and with an option it doesn't know it does not start at all. A scan can take several times its file in memory, and OpenCloud runs ten at once (`ANTIVIRUS_WORKERS`), so lower `ANTIVIRUS_WORKERS` if memory runs short with a large limit.
 
 ### Sign-in through your own login provider (optional)
 

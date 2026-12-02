@@ -146,7 +146,7 @@ docker run -d --name opencloud \
 
 **Behind a reverse proxy** that terminates TLS, set `PROXY_TLS=false`, `OC_URL` to the external address and `OC_INSECURE=false`, and point the proxy at port 9200.
 
-Configuration, Files and S3, the web office, sign-in through your own provider, the reverse proxy, updating and troubleshooting are explained step by step in the [guide](docs/guide.md).
+Configuration, Files and S3, the web office, virus scanning, sign-in through your own provider, the reverse proxy, updating and troubleshooting are explained step by step in the [guide](docs/guide.md).
 
 ### Other Docker hosts
 

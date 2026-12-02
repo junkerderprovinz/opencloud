@@ -389,6 +389,40 @@ boot -e STUB_VERSION=7.2.6 && {
 }
 done_case
 
+new_case "without a virus scanner uploads are not scanned"
+boot && {
+    lacks_env OC_ADD_RUN_SERVICES
+    lacks_env POSTPROCESSING_STEPS
+    lacks_env ANTIVIRUS_ICAP_URL
+}
+done_case
+
+new_case "a virus scanner URL scans every upload over ICAP"
+boot -e VIRUS_SCAN_URL=icap://opencloud-clamav:1344 && {
+    has_env OC_ADD_RUN_SERVICES=antivirus
+    has_env POSTPROCESSING_STEPS=virusscan
+    has_env ANTIVIRUS_SCANNER_TYPE=icap
+    has_env ANTIVIRUS_ICAP_URL=icap://opencloud-clamav:1344
+}
+done_case
+
+new_case "the virus scan joins the services and steps the user already runs"
+boot -e VIRUS_SCAN_URL=icap://opencloud-clamav:1344 \
+    -e OFFICE=collabora -e OFFICE_SERVER_URL=https://office.example.com \
+    -e POSTPROCESSING_STEPS=policies && {
+    has_env OC_ADD_RUN_SERVICES=collaboration,antivirus
+    has_env POSTPROCESSING_STEPS=policies,virusscan
+}
+done_case
+
+new_case "a virus scan the user already set up is listed once"
+boot -e VIRUS_SCAN_URL=icap://opencloud-clamav:1344 \
+    -e OC_ADD_RUN_SERVICES=antivirus -e POSTPROCESSING_STEPS=virusscan && {
+    has_env OC_ADD_RUN_SERVICES=antivirus
+    has_env POSTPROCESSING_STEPS=virusscan
+}
+done_case
+
 new_case "Proxmox mount points with the host's lost+found start the server"
 if boot_lxc /etc/opencloud/lost+found /var/lib/opencloud/lost+found; then
     grep -q '^ENV ' "${case_dir}/log" || fail "the server did not start"

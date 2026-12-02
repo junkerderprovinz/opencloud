@@ -151,9 +151,10 @@ OpenCloud can check every upload for viruses with its built-in `antivirus` servi
 ```sh
 docker exec opencloud-clamav cat /etc/clamav/clamd.conf > /mnt/cache/appdata/opencloud-clamav/clamd.conf
 sed -i -E 's/^(MaxFileSize|MaxScanSize|StreamMaxLength) .*/\1 512M/' /mnt/cache/appdata/opencloud-clamav/clamd.conf
+echo "ConcurrentDatabaseReload no" >> /mnt/cache/appdata/opencloud-clamav/clamd.conf
 ```
 
-Then add the variable `CLAMD_ARGS` = `--config-file=/var/lib/clamav/clamd.conf` to the scanner, set **Virus scan size limit** to `512MiB` and restart both. ClamAV's own command line takes no other limits, and with an option it doesn't know it does not start at all. A scan can take several times its file in memory, and OpenCloud runs ten at once (`ANTIVIRUS_WORKERS`), so lower `ANTIVIRUS_WORKERS` if memory runs short with a large limit.
+Then add the variable `CLAMD_ARGS` = `--config-file=/var/lib/clamav/clamd.conf` to the scanner, set **Virus scan size limit** to `512MiB` and restart both. ClamAV's own command line takes no other limits, and with an option it doesn't know it does not start at all. `ConcurrentDatabaseReload no` keeps a single copy of the definitions in memory while they update, which lowers the peak. A scan can take several times its file in memory, and OpenCloud runs ten at once (`ANTIVIRUS_WORKERS`), so lower `ANTIVIRUS_WORKERS` if memory runs short with a large limit.
 
 ### Sign-in through your own login provider (optional)
 

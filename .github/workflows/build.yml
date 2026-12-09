@@ -19,7 +19,9 @@ name: Build & Push
 # multi-arch manifest under the final tags for both registries.
 #
 # Triggers:
-#   * Push to main           -> rolling, production, edge, sha-<short>
+#   * Push to main           -> rolling, production, edge, sha-<short>, and latest when
+#                               every commit since the newest release came from a
+#                               Renovate pull request
 #   * Tag v*.*.*             -> latest on the newest tag, <version>, <major>.<minor>, <major>,
 #                               rolling, production, sha-<short>
 #   * Push to another branch -> built and smoke-tested, nothing pushed;
@@ -27,7 +29,10 @@ name: Build & Push
 #                               cancels the build still running
 #   * Weekly cron (Sun 04 UTC) and manual workflow_dispatch -> rebuild the
 #     newest release without the layer cache under its tag build's tags, minus
-#     the sha tags, which picks up upstream OpenCloud and Alpine updates
+#     the sha tags, which picks up upstream OpenCloud and Alpine updates. When
+#     main is ahead by Renovate commits only, main is rebuilt under its own tags
+#     and latest instead
+# A change of our own waits on edge for the next release.
 # A branch push that only touches the README, the guide, release notes or
 # README assets builds nothing, so documentation fixes do not move :rolling.
 
@@ -63,10 +68,18 @@ env:
   IMAGE_NAME: opencloud
 
 jobs:
-  # Rebuilds refresh the newest release, which is what people run, not the
-  # tip of main.
+  state:
+    if: github.event_name != 'pull_request' && github.ref_type != 'tag'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: junkerderprovinz/junkerderprovinz/.github/workflows/release-state.yml@59ddd6f5a35ac6f4a3e623b1a0b2263b8158b191 # main
+
+  # Rebuilds refresh the newest release, which is what people run, unless main
+  # has moved on by Renovate commits alone and latest already carries it.
   release:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: state
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.state.outputs.components-only != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -149,7 +162,7 @@ jobs:
           load: true
           tags: opencloud:smoke-${{ matrix.arch }}
           cache-from: type=gha,scope=build-rolling-${{ matrix.arch }}
-          no-cache: ${{ needs.release.outputs.tag != '' }}
+          no-cache: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
 
       # Smoke gate. A full WebUI boot needs volumes and a real domain, so the gate
       # checks that gosu, opencloud and the entrypoint are present, and that the
@@ -386,7 +399,7 @@ jobs:
           outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=build-rolling-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=build-rolling-${{ matrix.arch }}
-          no-cache: ${{ needs.release.outputs.tag != '' }}
+          no-cache: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
 
       - name: Export digest
         if: env.PUBLISH == 'true'
@@ -405,7 +418,7 @@ jobs:
           retention-days: 1
 
   merge:
-    needs: [ release, build ]
+    needs: [ state, release, build ]
     if: ${{ !failure() && !cancelled() && (github.ref_type == 'tag' || github.ref_name == 'main' || needs.release.outputs.tag != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -441,32 +454,37 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # latest moves only for the newest tag, so re-cutting an older version cannot
-      # drag it backwards. This job never checks the repo out, so the tags come straight
-      # from the remote.
-      - name: Is this the newest release tag?
-        id: newest
-        if: github.ref_type == 'tag'
+      # A tag build moves latest only for the newest tag, so re-cutting an older
+      # version cannot drag it backwards. This job never checks the repo out, so
+      # the tags come straight from the remote.
+      - name: Does this build move latest?
+        id: latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REBUILD_TAG: ${{ needs.release.outputs.tag }}
+          COMPONENTS_ONLY: ${{ needs.state.outputs.components-only }}
         run: |
           set -euo pipefail
-          newest=$(git ls-remote --tags --refs \
-            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" 'v*.*.*' \
-            | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-          echo "this tag: ${GITHUB_REF_NAME}"
-          echo "newest:   ${newest}"
-          if [ "$newest" = "${GITHUB_REF_NAME}" ]; then
-            echo "is_newest=true" >> "$GITHUB_OUTPUT"
-            echo "-> this build moves :latest"
-          else
-            echo "is_newest=false" >> "$GITHUB_OUTPUT"
-            echo "-> this build leaves :latest where it is"
+          move=false
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            newest=$(git ls-remote --tags --refs \
+              "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" 'v*.*.*' \
+              | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            echo "this tag: ${GITHUB_REF_NAME}"
+            echo "newest:   ${newest}"
+            if [ "$newest" = "${GITHUB_REF_NAME}" ]; then
+              move=true
+            fi
+          elif [ -n "${REBUILD_TAG}" ]; then
+            move=true
+          elif [ "${GITHUB_REF}" = refs/heads/main ] && [ "${COMPONENTS_ONLY}" = true ]; then
+            move=true
           fi
+          echo "move=${move}" >> "$GITHUB_OUTPUT"
 
       # `rolling` and `production` follow main, which also goes to `edge`, and
-      # `latest` is the newest release, set by its tag build and by every rebuild
-      # of it.
+      # `latest` is the newest release, or main when it is ahead of that release
+      # by Renovate commits only.
       - name: Extract metadata (tags)
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
@@ -482,7 +500,7 @@ jobs:
             type=raw,value=rolling,enable=${{ github.ref_type == 'tag' || github.ref == 'refs/heads/main' }}
             type=raw,value=production,enable=${{ github.ref_type == 'tag' || github.ref == 'refs/heads/main' }}
             type=raw,value=edge,enable=${{ github.ref == 'refs/heads/main' && needs.release.outputs.tag == '' }}
-            type=raw,value=latest,enable=${{ (github.ref_type == 'tag' && steps.newest.outputs.is_newest == 'true') || needs.release.outputs.tag != '' }}
+            type=raw,value=latest,enable=${{ steps.latest.outputs.move == 'true' }}
             type=semver,pattern={{version}},value=${{ needs.release.outputs.tag }}
             type=semver,pattern={{major}}.{{minor}},value=${{ needs.release.outputs.tag }}
             type=semver,pattern={{major}},value=${{ needs.release.outputs.tag }}

@@ -1,12 +1,12 @@
 module github.com/junkerderprovinz/opencloud/searchindex
 
-go 1.26
+go 1.26.0
 
 toolchain go1.27.4
 
 require (
 	github.com/blevesearch/bleve/v2 v2.6.4
-	go.etcd.io/bbolt v1.5.0
+	go.etcd.io/bbolt v1.5.1
 )
 
 require (

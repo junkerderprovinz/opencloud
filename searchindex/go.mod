@@ -2,7 +2,7 @@ module github.com/junkerderprovinz/opencloud/searchindex
 
 go 1.26
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/blevesearch/bleve/v2 v2.6.4

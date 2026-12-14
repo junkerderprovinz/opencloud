@@ -196,8 +196,8 @@ importers:
         specifier: 8.3.0
         version: 8.3.0(debug@4.4.3)(node-fetch@3.3.2)(typescript@6.0.3)(vite@8.4.2(@types/node@22.20.3)(jiti@2.7.0))(vitest@5.1.2(@types/node@22.20.3)(happy-dom@21.0.4)(vite@8.4.2(@types/node@22.20.3)(jiti@2.7.0)))(vue-tsc@3.4.1(typescript@6.0.3))(vue@3.5.47(typescript@6.0.3))
       '@opencloud-eu/tsconfig':
-        specifier: ^8.0.0
-        version: 8.3.0
+        specifier: ^9.0.0
+        version: 9.0.0
       '@opencloud-eu/web-client':
         specifier: ^8.2.2
         version: 8.3.0(debug@4.4.3)
@@ -393,8 +393,8 @@ packages:
       vite: ^7.2.0 || ^8.0.0
       vitest: ^4.0.0 || ^5.0.0
 
-  '@opencloud-eu/tsconfig@8.3.0':
-    resolution: {integrity: sha512-wm+ESmeOIEh/wSUeLD0+QOyfV80r49ywqKzvAnRqeMSeyjoBWU3neQ8flSwNJgVYv61Axi0GW9ax/EOudNGVYw==}
+  '@opencloud-eu/tsconfig@9.0.0':
+    resolution: {integrity: sha512-ZI5Tnswuuh89QPG5V2By3eKOpftyrtl/gFltrLdyqqyGTOBUAQgTOANenqE9AOvQUaxCI4RlGzWmaqgXgs71Ag==}
 
   '@opencloud-eu/web-client@8.3.0':
     resolution: {integrity: sha512-SDzsBn/ppjq92IAuZI/zPw49PgLSzzOtuHTjzHTGaeyoWB7oTrixzvSxGSfgwRrZgBveSbiQRRNGtZ5dJ+Clnw==}
@@ -2687,7 +2687,7 @@ snapshots:
       - vue
       - vue-tsc
 
-  '@opencloud-eu/tsconfig@8.3.0': {}
+  '@opencloud-eu/tsconfig@9.0.0': {}
 
   '@opencloud-eu/web-client@8.3.0(debug@4.4.3)':
     dependencies:

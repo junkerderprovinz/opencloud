@@ -199,8 +199,8 @@ importers:
         specifier: ^8.0.0
         version: 8.3.0
       '@opencloud-eu/web-client':
-        specifier: ^8.2.2
-        version: 8.3.0(debug@4.4.3)
+        specifier: ^9.0.0
+        version: 9.0.0(debug@4.4.3)
       '@opencloud-eu/web-pkg':
         specifier: ^8.2.2
         version: 8.3.0(@floating-ui/dom@1.8.0)(@tiptap/extension-code-block@3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/pm@3.31.3))(@tiptap/extensions@3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/pm@3.31.3))(@vue/compiler-sfc@3.5.45)(@vue/devtools-api@8.2.1)(debug@4.4.3)(prosemirror-model@1.25.11)(prosemirror-state@1.4.4)(prosemirror-view@1.42.3)(rolldown@1.4.0)(typescript@6.0.3)(vite@8.4.2(@types/node@22.20.3)(jiti@2.7.0))(vue@3.5.47(typescript@6.0.3))
@@ -398,6 +398,9 @@ packages:
 
   '@opencloud-eu/web-client@8.3.0':
     resolution: {integrity: sha512-SDzsBn/ppjq92IAuZI/zPw49PgLSzzOtuHTjzHTGaeyoWB7oTrixzvSxGSfgwRrZgBveSbiQRRNGtZ5dJ+Clnw==}
+
+  '@opencloud-eu/web-client@9.0.0':
+    resolution: {integrity: sha512-K0Ljo+WmbY4hrh7f/PgMBLd0gyVihabiowKmbUNzT9IHDKTMnyL+prtbCUgtFH4ufLIxXTXyQQ3AgVbS4UEY/g==}
 
   '@opencloud-eu/web-pkg@8.3.0':
     resolution: {integrity: sha512-aeakAgx7O6wE1BQ0nFlRlmZR5YzxxW1W80zfE26oPxbKbYEZBVeYLPiXY/Irf4LRfWxvtxkWSMlZg2mQLpOMhQ==}
@@ -2698,6 +2701,19 @@ snapshots:
       lodash-es: 4.18.1
       uuid: 14.0.2
       webdav: 5.11.0
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
+  '@opencloud-eu/web-client@9.0.0(debug@4.4.3)':
+    dependencies:
+      '@casl/ability': 7.0.1
+      '@microsoft/fetch-event-source': 2.0.1
+      '@nodable/entities': 3.1.0
+      axios: 1.20.0(debug@4.4.3)
+      fast-xml-parser: 5.12.0
+      lodash-es: 4.18.1
       zod: 4.6.7
     transitivePeerDependencies:
       - debug

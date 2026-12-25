@@ -91,17 +91,21 @@ If it has earned a place on your server or computer, toss a coin to your knight:
 
 <p><a id="3-what-it-looks-like" href="#3-what-it-looks-like"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/sections/3-what-it-looks-like-dark.svg"><img src=".github/assets/sections/3-what-it-looks-like.svg" alt="3. What it looks like" width="100%"></picture></a></p>
 
-The files and documents in these pictures are made up.
+The files and documents in these pictures are made up. The two photos are stills from Blender's open movies Big Buck Bunny and Sintel (CC BY 3.0, Blender Foundation).
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/junkerderprovinz/opencloud/main/.github/assets/screenshots/opencloud-1.png" alt="The OpenCloud web interface in dark mode, showing five folders and a file in the personal space" width="100%">
-  <br><em>Your personal space in OpenCloud, in any browser on your network</em>
-</p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/opencloud/main/.github/assets/screenshots/opencloud-1.png"><img src="https://raw.githubusercontent.com/junkerderprovinz/opencloud/main/.github/assets/screenshots/opencloud-1-light.png" alt="The personal space of OpenCloud in dark mode with five folders, two pictures, a drawing, two Word documents, a spreadsheet and a packing list" width="100%"></picture></p>
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/junkerderprovinz/opencloud/main/.github/assets/screenshots/opencloud-2.png" alt="A Word document open in Euro Office inside the OpenCloud web interface" width="100%">
-  <br><em>Office files open in Euro Office, right inside OpenCloud</em>
-</p>
+### Your files, on your own server
+
+Folders, photos and documents live at home and open in any browser. OpenCloud on Unraid is set up from a single template.
+
+<br>
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/junkerderprovinz/opencloud/main/.github/assets/screenshots/opencloud-2.png"><img src="https://raw.githubusercontent.com/junkerderprovinz/opencloud/main/.github/assets/screenshots/opencloud-2-light.png" alt="A Word document with the plan and material list for a garden shed, open for editing in Euro Office inside OpenCloud" width="100%"></picture></p>
+
+### Open it, edit it, done
+
+Click a document and it opens in Euro Office, right inside OpenCloud. Nothing to download and nothing to upload again.
 
 <br>
 

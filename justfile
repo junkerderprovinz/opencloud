@@ -1,4 +1,4 @@
-# OpenCloud for Unraid (wrapper image).
+# OpenCloud (wrapper image).
 # `just lint` runs the checks of lint.yml, with the Go tests run without -race,
 # which needs cgo. `just smoke` runs only the base boot gate of build.yml, not
 # the branding smoke. Run `just --list` to see everything. POSIX sh recipes.

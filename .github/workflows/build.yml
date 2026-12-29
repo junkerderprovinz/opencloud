@@ -547,5 +547,5 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
-          short-description: "One-click OpenCloud for Unraid: auto-init, permission heal, PUID/PGID, on OpenCloud's rolling releases."
+          short-description: "One-click OpenCloud: auto-init, permission heal, PUID/PGID, on OpenCloud's rolling releases."
           enable-url-completion: true

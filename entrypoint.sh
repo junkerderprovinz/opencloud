@@ -768,7 +768,7 @@ ${DROP} opencloud init --insecure "${OC_INSECURE}" </dev/null || true
 # House ready banner, the last block this wrapper prints before the OpenCloud
 # server takes over the log. Nothing can run after the exec below, so the status
 # line marks the handoff rather than a verified health check.
-/usr/local/bin/print-banner.sh "OpenCloud" "Cloud storage & collaboration platform, plug-and-play for Unraid"
+/usr/local/bin/print-banner.sh "OpenCloud" "Cloud storage & collaboration platform"
 printf '  \033[0;32m✓ OPENCLOUD IS READY\033[0m - Handing off to the OpenCloud server now\n'
 echo ""
 

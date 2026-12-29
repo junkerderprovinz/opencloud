@@ -20,8 +20,8 @@
 
 <p align="center">
 A plug-and-play Docker image that turns the official <b>OpenCloud</b> server into a genuine
-one-click Unraid app: it runs the required first-boot <code>init</code> for you, heals the
-appdata permissions and honours Unraid's <code>PUID</code>/<code>PGID</code>. No console,
+one-click app: it runs the required first-boot <code>init</code> for you, heals the
+appdata permissions and honours <code>PUID</code>/<code>PGID</code>. No console,
 no <code>chown</code>, no config-file editing required.
 </p>
 

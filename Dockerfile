@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-# opencloud: one-click OpenCloud wrapper image for Unraid
+# opencloud: one-click OpenCloud wrapper image
 #
 # A thin wrapper around the official OpenCloud image. That image is Alpine-based
 # and runs its `opencloud` binary directly with no PUID/PGID support, so on a
@@ -85,7 +85,7 @@ USER root
 RUN apk upgrade --no-cache
 
 LABEL org.opencontainers.image.title="opencloud (Unraid wrapper)" \
-      org.opencontainers.image.description="One-click OpenCloud for Unraid: auto-init, permission heal, PUID/PGID." \
+      org.opencontainers.image.description="One-click OpenCloud: auto-init, permission heal, PUID/PGID." \
       org.opencontainers.image.source="https://github.com/junkerderprovinz/opencloud" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.vendor="junkerderprovinz"

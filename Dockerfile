@@ -29,7 +29,7 @@ ARG BASE=opencloudeu/opencloud-rolling:latest
 
 # Static gosu for the privilege drop, copied from the upstream multi-arch image
 # so the build does not depend on the base image having apk or apt.
-FROM tianon/gosu:1.20@sha256:3a2f8fe61c750041c211d8dc25d80370de3be31bd79270a504cdde9bd003a4a8 AS gosu
+FROM tianon/gosu:1.20@sha256:056d2f82c8b8095e7b43795808b6acf5cb2316a6702c2dff9207c570f490fca5 AS gosu
 
 # Base theme of the bundled OpenCloud version, for brandingd's dark-mode logo.
 # hadolint ignore=DL3006
